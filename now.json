@@ -1,0 +1,52 @@
+{
+    "cursor_instructions": "Use this as the single source of truth. Do not assume or add extra features outside of this JSON. Implement frontend + backend strictly according to this flow.",
+    "spec": {
+      "meta": {
+        "what you should know": "AI-Powered Survey (No Database, Blueprint Analysis)",
+        "description": "Survey with 3 predefined questions and 10 AI-generated questions (total 13). State is stored in memory only. Final analysis must strictly follow blueprint.json features and format."
+      },
+      "frontend": {
+        "flow": [
+          "Start survey: call /survey/start → returns sessionId + 3 predefined questions",
+          "Render each question (MCQ or descriptive)",
+          "On answer: POST /survey/answer (keeps answer in memory), then call /survey/next to fetch next AI-generated question",
+          "Repeat until 13 questions are done",
+          "On final submit: POST /survey/complete → sends all answers to AI and requests analysis",
+          "Render dashboard using the returned analysis which follows blueprint.json"
+        ]
+      },
+      "backend": {
+        "memory_store": "Use an in-memory JS object keyed by sessionId to track {questions:[], answers:[], currentIndex}",
+        "endpoints": {
+          "POST /survey/start": "Initialize session in memory, return sessionId + 3 predefined questions",
+          "POST /survey/answer": "Append answer to session memory",
+          "POST /survey/next": "Read previous answers from memory, call AI to get next question, store and return it",
+          "POST /survey/complete": "Send all Q&A from memory + blueprint.json features as context to AI, return analysis JSON shaped exactly like blueprint.json"
+        },
+        "ai_prompts": {
+          "next_question": "Given previous answers, generate 1 scenario-based MCQ (qid, type, text, 4 options, metadata). Respond with strict JSON only.",
+          "descriptive_question": "At fixed index (e.g., 7), output {qid, type:'text', text:'...'} instead of MCQ.",
+          "final_analysis": "Given all 13 Q&As AND the features defined in blueprint.json, return analysis data matching blueprint.json schema exactly. Do not invent new fields."
+        }
+      },
+      "constraints": {
+        "ai_response_shape": {
+          "qid": "string (q-<index>)",
+          "type": "mcq | text",
+          "text": "question text",
+          "options": "array of 4 strings if mcq",
+          "metadata": "object with skills and difficulty"
+        },
+        "descriptive": "Exactly one descriptive question in the middle (around q-7)",
+        "total_questions": 13,
+        "final_analysis": "Must strictly follow blueprint.json fields and structure for dashboard compatibility"
+      },
+      "tasks": [
+        "Implement Express routes for /survey/* with in-memory session store (no DB)",
+        "Frontend: render MCQs & descriptive input, call backend endpoints step by step",
+        "At final submit: backend merges collected Q&As with blueprint.json context, sends to AI, returns analysis in exact blueprint.json format",
+        "Frontend dashboard reads and displays analysis directly from blueprint.json schema"
+      ]
+    }
+  }
+  
