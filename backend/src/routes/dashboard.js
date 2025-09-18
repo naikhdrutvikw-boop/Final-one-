@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
 
-// Import services
-const SurveyService = require('../services/SurveyService');
+// In-memory dashboard store (shared with survey route)
+// In a real app, this would be a proper database
+const dashboardStore = new Map();
 
 // GET /api/dashboard/get - Get dashboard by user_id or dashboard_id
 router.get('/get', async (req, res) => {
@@ -20,7 +21,7 @@ router.get('/get', async (req, res) => {
 
     if (dashboard_id) {
       // Get specific dashboard
-      dashboard = await SurveyService.getDashboard(dashboard_id);
+      dashboard = dashboardStore.get(dashboard_id);
       if (!dashboard) {
         return res.status(404).json({
           error: 'Dashboard not found',
@@ -29,7 +30,10 @@ router.get('/get', async (req, res) => {
       }
     } else {
       // Get latest dashboard for user
-      const userDashboards = await SurveyService.getUserDashboards(user_id, 1, 0);
+      const userDashboards = Array.from(dashboardStore.values())
+        .filter(d => d.user_id === user_id)
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      
       if (userDashboards.length === 0) {
         return res.status(404).json({
           error: 'No dashboard found',
@@ -42,7 +46,7 @@ router.get('/get', async (req, res) => {
     res.json({
       dashboard_id: dashboard.dashboard_id,
       user_id: dashboard.user_id,
-      created_at: dashboard.created_at,
+      created_at: dashboard.timestamp,
       dashboard: dashboard
     });
 
@@ -178,4 +182,5 @@ function compareDashboards(dashboardA, dashboardB) {
   return comparison;
 }
 
-module.exports = router;
+// Export the dashboard store for use in survey route
+module.exports = { router, dashboardStore };

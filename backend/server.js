@@ -18,7 +18,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Import routes
 const surveyRoutes = require('./src/routes/survey');
-const dashboardRoutes = require('./src/routes/dashboard');
+const { router: dashboardRoutes } = require('./src/routes/dashboard');
 const userRoutes = require('./src/routes/user');
 const scrapingRoutes = require('./src/routes/scraping');
 

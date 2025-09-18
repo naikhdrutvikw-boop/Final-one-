@@ -74,8 +74,45 @@ export const healthAPI = {
   }
 };
 
-// Simple Scraping API
+// Scraping API
 export const scrapingAPI = {
+  // Get comprehensive career data
+  getCareerData: async (careerName) => {
+    const response = await api.get(`/scraping/career-data/${encodeURIComponent(careerName)}`);
+    return response.data;
+  },
+  
+  // Batch scrape multiple careers
+  batchScrape: async (careerNames) => {
+    const response = await api.post('/scraping/batch', { careers: careerNames });
+    return response.data;
+  },
+  
+  // Get scholarships for a career
+  getScholarships: async (careerName) => {
+    const response = await api.get(`/scraping/scholarships/${encodeURIComponent(careerName)}`);
+    return response.data;
+  },
+  
+  // Get courses for a career
+  getCourses: async (careerName) => {
+    const response = await api.get(`/scraping/courses/${encodeURIComponent(careerName)}`);
+    return response.data;
+  },
+  
+  // Get career information
+  getCareerInfo: async (careerName) => {
+    const response = await api.get(`/scraping/career-info/${encodeURIComponent(careerName)}`);
+    return response.data;
+  },
+  
+  // Get educational resources
+  getEducationalResources: async (careerName) => {
+    const response = await api.get(`/scraping/educational-resources/${encodeURIComponent(careerName)}`);
+    return response.data;
+  },
+  
+  // Legacy scrape function
   scrape: async (url) => {
     const response = await api.post('/scraping/scrape', { url });
     return response.data;

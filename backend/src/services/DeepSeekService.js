@@ -189,10 +189,8 @@ class DeepSeekService {
         return this.generateFallbackDashboard(surveySession);
       }
       
-      // For now, let's use the fallback dashboard to ensure reliability
-      // TODO: Fix AI API integration later
-      console.log('🔄 Using fallback dashboard for reliability');
-      return this.generateFallbackDashboard(surveySession);
+      // Use AI API for dashboard generation
+      console.log('🤖 Generating AI-powered dashboard');
 
       const systemPrompt = `You are DeepSeek — a friendly, patient, and pragmatic AI career coach. Your goal: ask engaging, scenario-based, non-boring questions to understand a user's interests, abilities, constraints and goals and then output a structured, actionable career dashboard. Keep language simple and supportive, avoid jargon unless the user asks for detail. Do not attempt to access external systems directly — instead return clearly-labeled keywords and URLs that the backend should fetch/scrape. When asked to localize, generate translatable keys rather than inline translations. Respect privacy; never ask for sensitive personal data (SSN, payment info). Limit total Qs to about 12–15 per survey including follow-ups. For beginner flows: begin with the 3 predefined questions then pivot. For experienced flows: begin with interest/skill mapping. Always produce final JSON strictly matching the output_schema. When asked for course or scholarship links, return search keywords + suggested domains (e.g., 'NPTEL', 'Coursera', 'Udemy', 'government scholarship portals').`;
 
@@ -205,76 +203,80 @@ class DeepSeekService {
         timestamp: answer.timestamp
       }));
 
-      const userPrompt = `User Survey Answers: ${JSON.stringify(formattedAnswers, null, 2)}
+      const userPrompt = `Analyze these 5 survey answers and provide comprehensive career recommendations:
 
-Survey Type: ${surveySession.survey_type}
-Language: ${surveySession.language || 'en'}
-Total Questions Answered: ${surveySession.answers.length}
+${formattedAnswers.map((q, i) => `${i+1}. ${q.question_text}: ${q.answer}`).join('\n')}
 
-System: Use the user's complete survey answers and the system rules to: 
-1) Analyze ALL answers to understand the user's interests, skills, preferences, and goals
-2) Prioritize top 3 career matches with accurate match percentages and skill gaps
-3) Produce credible search keywords and priority domains to fetch salary/demand/resources
-4) Create a comprehensive 1-2 line profile_summary and realistic 'timeline_to_entry_months'
-5) Generate specific resources (courses, scholarships, job boards) with search keywords
-6) Provide realistic salary ranges, demand scores, and work-life balance assessments
+Generate a complete career dashboard with the EXACT JSON structure below. Include realistic salary ranges in INR, demand scores, work-life balance metrics, and detailed skill gaps.
 
-IMPORTANT: Consider ALL answers including dynamic questions to provide accurate career recommendations. Each answer provides valuable insight into the user's personality, preferences, and career potential.
+CRITICAL: Return ONLY valid JSON matching this exact structure:
 
-Required JSON Schema:
 {
   "user_id": "string",
   "timestamp": "string (ISO date-time)",
-  "profile_summary": "string",
+  "dashboard_id": "string",
+  "profile_summary": "string (2-3 sentences about user's career profile)",
   "recommended_careers": [
     {
       "career_name": "string",
-      "match_percent": "number (0-100)",
-      "trend": "string (rising/stable/declining)",
-      "expected_entry_roles": ["string array"],
+      "match_percent": 85,
+      "trend": "rising",
+      "expected_entry_roles": ["Junior Developer", "Frontend Developer", "Backend Developer"],
       "skill_gap": [
         {
-          "skill": "string",
-          "gap_level": "number (0-100)",
-          "how_to_close": "string"
+          "skill": "Python Programming",
+          "gap_level": 30,
+          "how_to_close": "Take online Python courses and build projects"
+        },
+        {
+          "skill": "System Design",
+          "gap_level": 60,
+          "how_to_close": "Study system design patterns and practice with real-world scenarios"
         }
       ],
-      "salary_range_INR": {"low": "number", "high": "number"},
-      "demand_score": "number (0-100)",
-      "remote_ratio": "number (0-100)",
-      "stress_level": "number (0-100)",
-      "work_life_balance": "number (0-100)",
-      "pros": ["string array"],
-      "cons": ["string array"],
+      "salary_range_INR": {"low": 600000, "high": 1500000},
+      "demand_score": 90,
+      "remote_ratio": 80,
+      "stress_level": 60,
+      "work_life_balance": 70,
+      "pros": ["High salary potential", "Remote work options", "Continuous learning", "High demand"],
+      "cons": ["Long hours sometimes", "Constant technology changes", "Competitive field"],
       "resources": [
         {
-          "type": "course|scholarship|job_board|article",
-          "title": "string",
-          "url_search_keywords": ["string"],
-          "suggested_domains": ["string"],
-          "credibility_hint": "string"
+          "type": "course",
+          "title": "Complete Web Development Bootcamp",
+          "url_search_keywords": ["web development bootcamp"],
+          "suggested_domains": ["freecodecamp.org", "coursera.org"],
+          "credibility_hint": "Platform"
         }
       ]
     }
   ],
-  "best_match_overall": {"career_name": "string", "match_percent": "number"},
-  "timeline_to_entry_months": "number",
-  "weekly_update_hint": "string",
+  "best_match_overall": {"career_name": "string", "match_percent": 85},
+  "timeline_to_entry_months": 12,
+  "weekly_update_hint": "Your dashboard will be updated weekly with the latest job market trends and salary information.",
   "history_comparison": {
-    "previous_dashboard_id": "null",
-    "delta_summary": "string",
-    "improvements_suggested": ["string array"]
+    "previous_dashboard_id": null,
+    "delta_summary": "First career assessment completed",
+    "improvements_suggested": ["Complete skill assessments", "Build portfolio projects"]
   },
   "localization_keys": {},
   "accessibility_recommendations": {}
-}`;
+}
+
+IMPORTANT: 
+- Generate 3-5 career recommendations based on the survey answers
+- Use realistic Indian salary ranges (INR)
+- Include specific skill gaps with actionable advice
+- Make the profile summary personal and engaging
+- Ensure all numeric values are realistic (0-100 for percentages, 0-100 for scores)`;
 
       const messages = [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
       ];
 
-      const data = await this.makeApiRequest(messages, 0.3, 4000);
+      const data = await this.makeApiRequest(messages, 0.3, 2000);
       const dashboard = JSON.parse(data.choices[0].message.content);
       
       // Add required fields
@@ -357,7 +359,7 @@ Generate 5 comprehensive scenario-based questions that will help understand the 
         { role: 'user', content: userPrompt }
       ];
 
-      const data = await this.makeApiRequest(messages, 0.5, 2000);
+      const data = await this.makeApiRequest(messages, 0.3, 2000);
       console.log('OpenRouter API Response:', data);
 
       const rawContent = data.choices[0].message.content;

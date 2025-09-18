@@ -286,14 +286,14 @@ const DashboardPage = () => {
     return scrapedData[careerName] || null;
   };
 
-  // Only use real dashboard data, no fallback for empty state
-  const displayData = dashboardData;
+  // Use real dashboard data or fallback for demonstration
+  const displayData = dashboardData || fallbackDashboard;
 
   // Load dashboard data on component mount
   useEffect(() => {
     fetchDashboardData();
     fetchUserHistory();
-  }, [userId, currentDashboard]);
+  }, [userId]);
 
   // Fetch scraped data when dashboard data is available
   useEffect(() => {
@@ -304,7 +304,7 @@ const DashboardPage = () => {
         fetchCareerScrapedData(firstCareer.career_name);
       }
     }
-  }, [displayData]);
+  }, [dashboardData]);
 
   // Generate market data when dashboard data changes
   useEffect(() => {
@@ -312,7 +312,7 @@ const DashboardPage = () => {
       const market = generateMarketData(displayData.recommended_careers);
       setMarketData(market);
     }
-  }, [displayData]);
+  }, [dashboardData]);
 
   // Update filtered careers when slider values change
   useEffect(() => {
@@ -365,7 +365,7 @@ const DashboardPage = () => {
       updatedCareers.sort((a, b) => b.adjusted_match_percent - a.adjusted_match_percent);
       setFilteredCareers(updatedCareers);
     }
-  }, [displayData, sliderValues]);
+  }, [dashboardData, sliderValues]);
 
   useEffect(() => {
     console.group('📊 DASHBOARD PAGE - LOADING');
@@ -388,7 +388,7 @@ const DashboardPage = () => {
       clearTimeout(timer);
       console.groupEnd();
     };
-  }, [currentDashboard, surveyAnswers, surveyStatus, displayData]);
+  }, [currentDashboard, surveyAnswers, surveyStatus, dashboardData]);
 
   const handleSliderChange = (sliderName, value) => {
     setSliderValues(prev => ({
@@ -504,11 +504,24 @@ const DashboardPage = () => {
   }
 
   // Check if user has completed a survey
-  const hasCompletedSurvey = surveyStatus === 'completed' && currentDashboard;
+  const hasCompletedSurvey = surveyStatus === 'completed';
   const hasSurveyAnswers = surveyAnswers && surveyAnswers.length > 0;
+  const hasDashboardData = displayData || currentDashboard;
 
-  // Show empty state if no survey completed
-  if (!hasCompletedSurvey && !hasSurveyAnswers) {
+  // Debug logging
+  console.log('🔍 DashboardPage State Check:', {
+    surveyStatus,
+    hasCompletedSurvey,
+    hasSurveyAnswers,
+    hasDashboardData,
+    displayData: !!displayData,
+    currentDashboard: !!currentDashboard,
+    isLoading,
+    error: !!error
+  });
+
+  // Show empty state if no survey completed and no dashboard data
+  if (!hasCompletedSurvey && !hasSurveyAnswers && !displayData) {
     return (
       <motion.div
         initial={{ opacity: 0, y: 20 }}

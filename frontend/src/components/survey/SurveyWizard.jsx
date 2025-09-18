@@ -3,12 +3,14 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useAccessibilityColors } from '../../hooks/useAccessibilityColors';
 import { surveyAPI } from '../../services/api';
+import useSurveyStore from '../../store/surveyStore';
 import QuestionCard from './QuestionCard';
 import SurveyProgress from './SurveyProgress';
 
 const SurveyWizard = ({ surveyType }) => {
   const { t } = useTranslation();
   const { getAccessibilityClasses, getBackgroundColor, getTextColor, getLayoutColor } = useAccessibilityColors();
+  const { setUserId, completeSurvey: completeSurveyStore } = useSurveyStore();
   
   // State
   const [sessionId, setSessionId] = useState(null);
@@ -33,12 +35,18 @@ const SurveyWizard = ({ surveyType }) => {
       setError(null);
       
       const userId = `user_${Date.now()}`;
+      console.log('🆔 Generated userId for survey:', userId);
+      
+      // Store userId in the survey store
+      setUserId(userId);
+      
       const result = await surveyAPI.start(userId, surveyType);
       
       if (result.success) {
         setSessionId(result.sessionId);
         setQuestions(result.questions);
         setCurrentQuestionIndex(0);
+        console.log('✅ Survey started successfully with userId:', userId);
       } else {
         setError(result.error || 'Failed to start survey');
       }
@@ -109,32 +117,39 @@ const SurveyWizard = ({ surveyType }) => {
   };
 
   // Complete survey
-  const completeSurvey = async () => {
+  const completeSurvey = async (lastAnswer = null) => {
     try {
       setLoading(true);
       setError(null);
 
       console.log('Completing survey with sessionId:', sessionId);
+      console.log('Last answer for 5th question:', lastAnswer);
+      
+      // Show immediate feedback
+      setAnalysis({
+        profile_summary: "Analyzing your responses...",
+        recommended_careers: [],
+        best_match_overall: { career_name: "Processing...", match_percent: 0 },
+        timeline_to_entry_months: 0,
+        weekly_update_hint: "Please wait while we generate your personalized career analysis..."
+      });
       
       // On final submit: POST /survey/complete → sends all answers to AI and requests analysis
-      const result = await surveyAPI.complete(sessionId);
+      const result = await surveyAPI.complete(sessionId, lastAnswer);
       
       if (result.success) {
         console.log('Survey completed successfully, analysis received:', result.analysis);
         setAnalysis(result.analysis);
+        setCompleted(true);
         
         // Store analysis in survey store for dashboard access
-        if (typeof window !== 'undefined' && window.localStorage) {
-          try {
-            const surveyStore = JSON.parse(localStorage.getItem('survey-storage') || '{}');
-            surveyStore.currentDashboard = result.analysis;
-            surveyStore.surveyStatus = 'completed';
-            localStorage.setItem('survey-storage', JSON.stringify(surveyStore));
-            console.log('Analysis stored in localStorage for dashboard access');
-          } catch (storageError) {
-            console.error('Failed to store analysis in localStorage:', storageError);
-          }
-        }
+        completeSurveyStore(result.analysis);
+        console.log('✅ Dashboard stored in survey store');
+        
+        // Navigate to dashboard after a short delay
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 2000);
       } else {
         setError(result.error || 'Failed to complete survey');
       }
@@ -226,12 +241,92 @@ const SurveyWizard = ({ surveyType }) => {
               </button>
             ) : (
               <div className="mt-8">
-                <h2 className="text-2xl font-bold text-textPrimary mb-6">Your Career Analysis</h2>
-                <div className="bg-white rounded-xl shadow-lg p-8 text-left mb-6">
-                  <div className="prose max-w-none">
-                    <pre className="whitespace-pre-wrap text-sm text-textSecondary bg-gray-50 p-4 rounded-lg overflow-auto max-h-96">
-                      {typeof analysis === 'string' ? analysis : JSON.stringify(analysis, null, 2)}
-                    </pre>
+                <h2 className="text-3xl font-bold text-textPrimary mb-2">🎯 Your Career Analysis</h2>
+                <p className="text-lg text-textSecondary mb-8">
+                  {loading ? "Generating your personalized career guidance..." : "Based on your responses, here's your personalized career guidance:"}
+                </p>
+                
+                {loading && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8">
+                    <div className="flex items-center space-x-3">
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-blue-800">AI Analysis in Progress</h3>
+                        <p className="text-blue-600">This usually takes 10-15 seconds. Please wait...</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                <div className="bg-white rounded-xl shadow-lg p-8 text-left mb-8">
+                  <div className="space-y-6">
+                    {analysis && typeof analysis === 'object' ? (
+                      <>
+                        {analysis.profile_summary && (
+                          <div className="border-l-4 border-blue-500 pl-4 mb-6">
+                            <h3 className="text-xl font-semibold text-gray-800 mb-2">👤 Your Profile Summary</h3>
+                            <p className="text-gray-700">{analysis.profile_summary}</p>
+                          </div>
+                        )}
+                        
+                        {analysis.best_match_overall && (
+                          <div className="border-l-4 border-green-500 pl-4 mb-6">
+                            <h3 className="text-xl font-semibold text-gray-800 mb-2">🎯 Best Career Match</h3>
+                            <div className="bg-green-50 p-4 rounded-lg">
+                              <h4 className="text-lg font-semibold text-green-800 mb-2">
+                                {analysis.best_match_overall.career_name} ({analysis.best_match_overall.match_percent}% match)
+                              </h4>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {analysis.recommended_careers && analysis.recommended_careers.length > 0 && (
+                          <div className="border-l-4 border-purple-500 pl-4 mb-6">
+                            <h3 className="text-xl font-semibold text-gray-800 mb-2">🚀 Top Career Recommendations</h3>
+                            <div className="space-y-4">
+                              {analysis.recommended_careers.slice(0, 3).map((career, index) => (
+                                <div key={index} className="bg-purple-50 p-4 rounded-lg">
+                                  <div className="flex justify-between items-start mb-2">
+                                    <h4 className="text-lg font-semibold text-purple-800">{career.career_name}</h4>
+                                    <span className="bg-purple-200 text-purple-800 px-2 py-1 rounded-full text-sm font-semibold">
+                                      {career.match_percent}% match
+                                    </span>
+                                  </div>
+                                  <p className="text-gray-700 text-sm mb-2">
+                                    Salary: ₹{career.salary_range_INR?.low?.toLocaleString() || 'N/A'} - ₹{career.salary_range_INR?.high?.toLocaleString() || 'N/A'}
+                                  </p>
+                                  <p className="text-gray-600 text-sm">
+                                    Demand: {career.demand_score}/100 | Work-life balance: {career.work_life_balance}/100
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {analysis.timeline_to_entry_months && (
+                          <div className="border-l-4 border-orange-500 pl-4 mb-6">
+                            <h3 className="text-xl font-semibold text-gray-800 mb-2">⏰ Timeline to Entry</h3>
+                            <p className="text-gray-700">
+                              Approximately {analysis.timeline_to_entry_months} months to enter your recommended career field
+                            </p>
+                          </div>
+                        )}
+                        
+                        {analysis.weekly_update_hint && (
+                          <div className="border-l-4 border-indigo-500 pl-4 mb-6">
+                            <h3 className="text-xl font-semibold text-gray-800 mb-2">💡 Weekly Update Hint</h3>
+                            <p className="text-gray-700">{analysis.weekly_update_hint}</p>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="prose max-w-none">
+                        <pre className="whitespace-pre-wrap text-sm text-textSecondary bg-gray-50 p-4 rounded-lg overflow-auto max-h-96">
+                          {typeof analysis === 'string' ? analysis : JSON.stringify(analysis, null, 2)}
+                        </pre>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="text-center space-y-4">
@@ -274,7 +369,7 @@ const SurveyWizard = ({ surveyType }) => {
   }
 
   const currentQuestion = questions[currentQuestionIndex];
-  const totalQuestions = Math.max(13, questions.length); // Dynamic total based on survey type
+  const totalQuestions = 5; // Fixed 5 questions
 
   return (
     <motion.div
