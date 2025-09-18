@@ -18,19 +18,19 @@ const SurveyProgress = ({ current, total, status }) => {
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className={`${getLayoutColor('card')} rounded-lg ${getLayoutColor('shadow')} ${getLayoutColor('cardBorder')} p-6 mb-8`}
+      className={`${getLayoutColor('card')} rounded-lg ${getLayoutColor('shadow')} ${getLayoutColor('cardBorder')} p-4 sm:p-6 mb-6 sm:mb-8`}
     >
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-lg font-semibold text-textPrimary">
+          <h3 className="text-base sm:text-lg font-semibold text-textPrimary">
             Question {current} of {total}
           </h3>
-          <p className="text-textSecondary text-sm">
+          <p className="text-textSecondary text-xs sm:text-sm">
             {getStatusMessage()}
           </p>
         </div>
         <div className="text-right">
-          <span className={`text-2xl font-bold ${getTextColor('primary')}`}>
+          <span className={`text-xl sm:text-2xl font-bold ${getTextColor('primary')}`}>
             {progress}%
           </span>
         </div>
@@ -75,7 +75,7 @@ const SurveyProgress = ({ current, total, status }) => {
 
       {/* Time Estimate */}
       <div className="mt-4 text-center">
-        <span className="text-sm text-textSecondary">
+        <span className="text-xs sm:text-sm text-textSecondary">
           Estimated time remaining: {Math.max(1, Math.ceil((total - current) * 0.5))} minutes
         </span>
       </div>

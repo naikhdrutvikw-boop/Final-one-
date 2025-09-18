@@ -97,10 +97,13 @@ router.post('/answer', async (req, res) => {
 // POST /survey/next - Read previous answers from memory, call AI to get next question, store and return it
 router.post('/next', async (req, res) => {
   try {
+    console.log('📞 /survey/next API call received');
     const { sessionId } = req.body;
+    console.log('Session ID:', sessionId);
     
     const session = surveySessions.get(sessionId);
     if (!session) {
+      console.log('❌ Session not found:', sessionId);
       return res.status(404).json({
         success: false,
         error: 'Session not found'
@@ -125,11 +128,32 @@ router.post('/next', async (req, res) => {
       question = {
         id: `q-${currentQuestionIndex + 1}`,
         type: 'text',
-        text: 'Describe a challenging situation you faced and how you handled it.'
+        text: 'Describe a challenging situation you faced and how you handled it. This could be from school, work, or personal life.'
       };
     } else {
       // Generate MCQ question via AI
       try {
+        // Check if API key is valid before making API call
+        const isValidApiKey = process.env.OPENROUTER_API_KEY && 
+          process.env.OPENROUTER_API_KEY !== 'your_actual_api_key_here' && 
+          (process.env.OPENROUTER_API_KEY.startsWith('sk-or-') || process.env.OPENROUTER_API_KEY.startsWith('sk-or-v1-')) && 
+          process.env.OPENROUTER_API_KEY.length > 20;
+          
+        console.log('API Key validation:', {
+          hasKey: !!process.env.OPENROUTER_API_KEY,
+          keyPrefix: process.env.OPENROUTER_API_KEY?.substring(0, 10) + '...',
+          isValid: isValidApiKey
+        });
+        
+        if (isValidApiKey) {
+          console.log('🚀 Making API call to generate dynamic questions...');
+        }
+          
+        if (!isValidApiKey) {
+          console.log('⚠️ No valid API key, using fallback questions');
+          throw new Error('No valid API key available');
+        }
+        
         const aiResponse = await DeepSeekService.generateDynamicQuestions(session.answers, 1, session.survey_type, session.language);
         question = aiResponse[0] || aiResponse.questions?.[0];
         
@@ -195,8 +219,29 @@ router.post('/next', async (req, res) => {
       }
     }
 
+    // Check if question already exists to prevent duplicates
+    const existingQuestion = session.questions.find(q => q.id === question.id);
+    if (existingQuestion) {
+      console.log('Question already exists, skipping duplicate:', question.id);
+      return res.json({
+        success: true,
+        question: existingQuestion,
+        progress: {
+          current: currentQuestionIndex + 1,
+          total: 13
+        }
+      });
+    }
+
     // Store question in session
     session.questions.push(question);
+    
+    console.log('New question added to session:', {
+      questionId: question.id,
+      questionType: question.type,
+      totalQuestions: session.questions.length,
+      currentIndex: currentQuestionIndex
+    });
 
     res.json({
       success: true,
@@ -253,6 +298,23 @@ router.post('/complete', async (req, res) => {
     try {
       console.log('Generating AI analysis for session:', sessionId);
       console.log('Q&A data:', qaData);
+      
+      // Check if API key is valid before making API call
+      const isValidApiKey = process.env.OPENROUTER_API_KEY && 
+        process.env.OPENROUTER_API_KEY !== 'your_actual_api_key_here' && 
+        (process.env.OPENROUTER_API_KEY.startsWith('sk-or-') || process.env.OPENROUTER_API_KEY.startsWith('sk-or-v1-')) && 
+        process.env.OPENROUTER_API_KEY.length > 20;
+        
+      console.log('Dashboard API Key validation:', {
+        hasKey: !!process.env.OPENROUTER_API_KEY,
+        keyPrefix: process.env.OPENROUTER_API_KEY?.substring(0, 10) + '...',
+        isValid: isValidApiKey
+      });
+        
+      if (!isValidApiKey) {
+        console.log('⚠️ No valid API key, using fallback analysis');
+        throw new Error('No valid API key available');
+      }
       
       const analysis = await DeepSeekService.generateDashboard(session);
       

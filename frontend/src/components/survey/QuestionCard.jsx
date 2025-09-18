@@ -26,13 +26,20 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
   });
   
   const handleAnswer = (answer) => {
+    // Prevent double-clicking
+    if (isSubmitting) {
+      console.log('Already submitting, ignoring duplicate answer submission');
+      return;
+    }
+    
     try {
       console.log('QuestionCard handleAnswer:', { 
         questionId: question.id, 
         answer, 
         questionType,
         questionText: question.text,
-        currentAnswer: selectedAnswer
+        currentAnswer: selectedAnswer,
+        isSubmitting
       });
       onAnswer(question.id, answer, questionType);
     } catch (error) {
@@ -64,7 +71,7 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
                       handleAnswer(e.target.value.trim());
                     }
                   }}
-                  className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-lg"
+                  className="w-full p-3 sm:p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base sm:text-lg"
                   autoFocus
                 />
                 <div className="flex justify-end">
@@ -76,7 +83,7 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
                       }
                     }}
                     disabled={!selectedAnswer || !selectedAnswer.trim()}
-                    className={`px-6 py-2 rounded-lg font-semibold transition-all duration-200 ${
+                    className={`px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-semibold transition-all duration-200 text-sm sm:text-base ${
                       selectedAnswer && selectedAnswer.trim()
                         ? 'bg-primary hover:bg-primary/90 text-white transform hover:scale-105'
                         : 'bg-gray-300 text-gray-500 cursor-not-allowed'
@@ -97,16 +104,16 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleAnswer(choice)}
-                className={`w-full p-4 text-left rounded-lg border-2 transition-all duration-200 ${
+                className={`w-full p-3 sm:p-4 text-left rounded-lg border-2 transition-all duration-200 ${
                   selectedAnswer === choice
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-gray-200 hover:border-primary/50 hover:bg-gray-50'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-medium">{choice}</span>
+                  <span className="font-medium text-sm sm:text-base pr-2">{choice}</span>
                   {selectedAnswer === choice && (
-                    <svg className="w-5 h-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-5 h-5 text-primary flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                     </svg>
                   )}
@@ -137,7 +144,7 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
                       handleAnswer(e.target.value.trim());
                     }
                   }}
-                  className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-lg"
+                  className="w-full p-3 sm:p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base sm:text-lg"
                   autoFocus
                 />
                 <div className="flex justify-end">
@@ -149,7 +156,7 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
                       }
                     }}
                     disabled={!selectedAnswer || !selectedAnswer.trim()}
-                    className={`px-6 py-2 rounded-lg font-semibold transition-all duration-200 ${
+                    className={`px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-semibold transition-all duration-200 text-sm sm:text-base ${
                       selectedAnswer && selectedAnswer.trim()
                         ? 'bg-primary hover:bg-primary/90 text-white transform hover:scale-105'
                         : 'bg-gray-300 text-gray-500 cursor-not-allowed'
@@ -181,16 +188,16 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
                       console.log('Multi-choice answer:', { choice, currentAnswers, newAnswers, isSelected });
                       handleAnswer(newAnswers);
                     }}
-                  className={`w-full p-4 text-left rounded-lg border-2 transition-all duration-200 ${
+                  className={`w-full p-3 sm:p-4 text-left rounded-lg border-2 transition-all duration-200 ${
                     isSelected
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-gray-200 hover:border-primary/50 hover:bg-gray-50'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-medium">{choice}</span>
+                    <span className="font-medium text-sm sm:text-base pr-2">{choice}</span>
                     {isSelected && (
-                      <svg className="w-5 h-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
+                      <svg className="w-5 h-5 text-primary flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                       </svg>
                     )}
@@ -348,7 +355,7 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
                   handleAnswer(currentValue);
                 }}
                 disabled={isSubmitting}
-                className={`px-8 py-3 rounded-lg font-semibold transition-all duration-200 text-lg ${
+                className={`px-6 sm:px-8 py-3 sm:py-4 rounded-lg font-semibold transition-all duration-200 text-base sm:text-lg ${
                   !isSubmitting
                     ? `${getBackgroundColor('success')} hover:${getBackgroundColor('success', 'dark')} text-white transform hover:scale-105 shadow-lg`
                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'
@@ -385,7 +392,7 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
                     handleAnswer(e.target.value.trim());
                   }
                 }}
-                className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-lg"
+                className="w-full p-3 sm:p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base sm:text-lg"
                 autoFocus
               />
               <div className="flex justify-end">
@@ -467,20 +474,22 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="bg-white rounded-xl shadow-lg p-8"
+      className={`${getLayoutColor('card')} rounded-xl ${getLayoutColor('shadow')} ${getLayoutColor('cardBorder')} p-6 sm:p-8`}
     >
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-textPrimary mb-2">
+        <h2 className="text-xl sm:text-2xl font-bold text-textPrimary mb-2 leading-tight">
           {question.text}
         </h2>
         {question.choices_example && question.type === 'multi_choice_freeform' && (
-          <p className="text-textSecondary text-sm">
+          <p className="text-textSecondary text-sm sm:text-base">
             Choose from the options below or add your own
           </p>
         )}
       </div>
 
-      {renderQuestion()}
+      <div className="space-y-4">
+        {renderQuestion()}
+      </div>
 
       {isAnswered && (
         <motion.div
@@ -489,7 +498,7 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
           className="mt-6 p-3 bg-green-50 border border-green-200 rounded-lg"
         >
           <div className="flex items-center">
-            <svg className="w-5 h-5 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+            <svg className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
             </svg>
             <span className="text-green-700 font-medium">Answer saved!</span>

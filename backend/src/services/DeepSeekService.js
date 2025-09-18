@@ -2,7 +2,7 @@ class DeepSeekService {
   constructor() {
     this.apiKey = process.env.OPENROUTER_API_KEY;
     this.apiUrl = 'https://openrouter.ai/api/v1/chat/completions';
-    this.model = process.env.OPENROUTER_MODEL || 'deepseek/deepseek-r1-0528:free';
+    this.model = process.env.OPENROUTER_MODEL || 'deepseek/deepseek-r1:free';
     
     // Rate limiting and request management
     this.requestQueue = [];
@@ -15,8 +15,14 @@ class DeepSeekService {
     // Check if API key is valid (not placeholder)
     const isValidApiKey = this.apiKey && 
       this.apiKey !== 'your_actual_api_key_here' && 
-      this.apiKey.startsWith('sk-or-') && 
+      (this.apiKey.startsWith('sk-or-') || this.apiKey.startsWith('sk-or-v1-')) && 
       this.apiKey.length > 20;
+      
+    console.log('DeepSeekService API Key validation:', {
+      hasKey: !!this.apiKey,
+      keyPrefix: this.apiKey?.substring(0, 10) + '...',
+      isValid: isValidApiKey
+    });
     
     console.log('DeepSeekService initialized:', {
       hasApiKey: isValidApiKey,
@@ -49,6 +55,12 @@ class DeepSeekService {
       }
 
       console.log(`🚀 Making API request (attempt ${retryCount + 1}/${this.maxRetries + 1})`);
+      console.log('API Request details:', {
+        url: this.apiUrl,
+        model: this.model,
+        apiKeyPrefix: this.apiKey?.substring(0, 10) + '...',
+        messageCount: messages.length
+      });
       this.lastRequestTime = Date.now();
 
       // Create AbortController for timeout
@@ -85,8 +97,15 @@ class DeepSeekService {
       }
 
       if (response.status === 401) {
+        const errorText = await response.text();
         console.error('🔑 Authentication failed - API key invalid or expired');
-        throw new Error('Authentication failed');
+        console.error('Response details:', {
+          status: response.status,
+          statusText: response.statusText,
+          headers: Object.fromEntries(response.headers.entries()),
+          body: errorText
+        });
+        throw new Error(`Authentication failed: ${errorText}`);
       }
 
       if (response.status === 403) {
@@ -162,7 +181,7 @@ class DeepSeekService {
       // If no valid API key, use fallback dashboard
       const isValidApiKey = this.apiKey && 
         this.apiKey !== 'your_actual_api_key_here' && 
-        this.apiKey.startsWith('sk-or-') && 
+        (this.apiKey.startsWith('sk-or-') || this.apiKey.startsWith('sk-or-v1-')) && 
         this.apiKey.length > 20;
         
       if (!isValidApiKey) {
@@ -279,10 +298,10 @@ Required JSON Schema:
       console.log('🤖 DeepSeek API generating dynamic questions based on conversation:', conversation);
       
       // If no valid API key, use fallback questions
-      const isValidApiKey = this.apiKey && 
-        this.apiKey !== 'your_actual_api_key_here' && 
-        this.apiKey.startsWith('sk-or-') && 
-        this.apiKey.length > 20;
+    const isValidApiKey = this.apiKey && 
+      this.apiKey !== 'your_actual_api_key_here' && 
+      (this.apiKey.startsWith('sk-or-') || this.apiKey.startsWith('sk-or-v1-')) && 
+      this.apiKey.length > 20;
         
       if (!isValidApiKey) {
         console.log('⚠️ No valid API key available, using fallback questions');
