@@ -57,13 +57,20 @@ const SurveyWizard = ({ surveyType }) => {
     }
   };
 
-  // Handle answer submission
-  const handleAnswer = async (questionId, answer, questionType) => {
-    if (!answer || (Array.isArray(answer) && answer.length === 0)) {
-      setError('Please provide an answer');
+  // Handle answer selection (just store the answer, don't submit yet)
+  const handleAnswerSelect = (questionId, answer, questionType) => {
+    console.log('Answer selected:', { questionId, answer, questionType });
+    setCurrentAnswer(answer);
+    setError(null);
+  };
+
+  // Handle next button click
+  const handleNext = async () => {
+    if (!currentAnswer || (Array.isArray(currentAnswer) && currentAnswer.length === 0)) {
+      setError('Please select an answer before proceeding');
       return;
     }
-    
+
     // Prevent duplicate submissions
     if (isSubmitting) {
       console.log('Already submitting, ignoring duplicate call');
@@ -77,15 +84,14 @@ const SurveyWizard = ({ surveyType }) => {
       const currentQuestion = questions[currentQuestionIndex];
       
       console.log('Submitting answer:', {
-        questionId,
-        answer,
-        questionType,
+        questionId: currentQuestion.id,
+        answer: currentAnswer,
         currentIndex: currentQuestionIndex,
         totalQuestions: questions.length
       });
       
       // On answer: POST /survey/answer (keeps answer in memory)
-      await surveyAPI.answer(sessionId, currentQuestion.id, answer);
+      await surveyAPI.answer(sessionId, currentQuestion.id, currentAnswer);
       
       // Add 1 second delay before fetching next question
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -404,11 +410,13 @@ const SurveyWizard = ({ surveyType }) => {
         {/* Question Card */}
         <QuestionCard
           question={currentQuestion}
-          onAnswer={handleAnswer}
+          onAnswer={handleAnswerSelect}
           selectedAnswer={currentAnswer}
           setSelectedAnswer={setCurrentAnswer}
           isAnswered={false}
           isSubmitting={isSubmitting}
+          onNext={handleNext}
+          showNextButton={true}
         />
       </div>
     </motion.div>

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useAccessibilityColors } from '../../hooks/useAccessibilityColors';
 
-const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, isAnswered, isSubmitting = false }) => {
+const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, isAnswered, isSubmitting = false, onNext, showNextButton = true }) => {
   const { getBackgroundColor, getTextColor, getLayoutColor } = useAccessibilityColors();
   
   // Validate question object
@@ -26,25 +26,14 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
   });
   
   const handleAnswer = (answer) => {
-    // Prevent double-clicking
-    if (isSubmitting) {
-      console.log('Already submitting, ignoring duplicate answer submission');
-      return;
-    }
-    
-    try {
-      console.log('QuestionCard handleAnswer:', { 
-        questionId: question.id, 
-        answer, 
-        questionType,
-        questionText: question.text,
-        currentAnswer: selectedAnswer,
-        isSubmitting
-      });
-      onAnswer(question.id, answer, questionType);
-    } catch (error) {
-      console.error('Error in QuestionCard handleAnswer:', error);
-    }
+    console.log('QuestionCard handleAnswer (selection only):', { 
+      questionId: question.id, 
+      answer, 
+      questionType,
+      questionText: question.text,
+      currentAnswer: selectedAnswer
+    });
+    onAnswer(question.id, answer, questionType);
   };
 
   const renderQuestion = () => {
@@ -490,6 +479,35 @@ const QuestionCard = ({ question, onAnswer, selectedAnswer, setSelectedAnswer, i
       <div className="space-y-4">
         {renderQuestion()}
       </div>
+
+      {/* Next Button */}
+      {showNextButton && onNext && (
+        <div className="mt-6 flex justify-end">
+          <button
+            onClick={onNext}
+            disabled={!selectedAnswer || (Array.isArray(selectedAnswer) && selectedAnswer.length === 0) || isSubmitting}
+            className={`px-8 py-3 rounded-lg font-semibold text-lg transition-all duration-200 flex items-center space-x-2 ${
+              selectedAnswer && (Array.isArray(selectedAnswer) ? selectedAnswer.length > 0 : selectedAnswer.trim()) && !isSubmitting
+                ? 'bg-primary hover:bg-primary/90 text-white transform hover:scale-105 shadow-lg'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+          >
+            {isSubmitting ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <span>Processing...</span>
+              </>
+            ) : (
+              <>
+                <span>Next</span>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </>
+            )}
+          </button>
+        </div>
+      )}
 
       {isAnswered && (
         <motion.div
